@@ -1,0 +1,1 @@
+var json_Ibukota_Kabupaten = {"type":"FeatureCollection","name":"json_Ibukota_Kabupaten","features":[{"type":"Feature","properties":{"Ibukota":"Teluk Kuantan","Kecamatan":"Kuantan Tengah","Kabupaten":"Kuantan Singingi","Lokasi":"Pusat Kota Teluk Kuantan (Ibu Kota Kabupaten)"},"geometry":{"type":"Point","coordinates":[101.57131,-0.53264]}}]};

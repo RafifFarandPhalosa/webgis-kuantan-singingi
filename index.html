@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="referrer" content="no-referrer-when-downgrade">
+  <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+  <title>WebGIS Administratif &amp; Infrastruktur Kabupaten Kuantan Singingi — UNIKS</title>
+  <link rel="stylesheet" href="css/leaflet.css">
+  <link rel="stylesheet" href="css/fontawesome-all.min.css">
+  <link rel="stylesheet" href="css/leaflet-measure.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body, #map {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+      background: #dbeafe;
+    }
+
+    /* Header Card */
+    .title-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.5px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 9px 13px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      max-width: 470px;
+      backdrop-filter: blur(6px);
+    }
+    .title-card img.crest {
+      height: 44px;
+      width: auto;
+      display: block;
+      flex-shrink: 0;
+    }
+    .title-card .t-main {
+      font-size: 13.2px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.25;
+      letter-spacing: 0.2px;
+    }
+    .title-card .t-sub {
+      font-size: 11px;
+      color: #334155;
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+
+    /* Global Search Box (Kecamatan, Desa, Jalan, Sungai) */
+    .global-search-wrap {
+      position: relative;
+      width: 310px;
+      margin-top: 4px;
+    }
+    .global-search-box {
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.98);
+      border: 1.5px solid #334155;
+      border-radius: 8px;
+      padding: 0 10px;
+      height: 34px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    .global-search-box i {
+      color: #1e3a5f;
+      font-size: 13px;
+      margin-right: 8px;
+    }
+    .global-search-box input {
+      border: none;
+      outline: none;
+      width: 100%;
+      font-size: 12.2px;
+      color: #0f172a;
+      background: transparent;
+    }
+    .global-search-clear {
+      cursor: pointer;
+      color: #64748b;
+      font-size: 13px;
+      display: none;
+      padding-left: 6px;
+    }
+    .search-results {
+      position: absolute;
+      top: 38px;
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+      z-index: 9999;
+      display: none;
+    }
+    .search-item {
+      padding: 7px 11px;
+      border-bottom: 1px solid #f1f5f9;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .search-item:hover { background: #eff6ff; }
+    .search-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Clean Toolbar Buttons (Home + Measure fix) */
+    .tool-btn {
+      background: #ffffff;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #1e3a5f;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 2px solid rgba(15, 23, 42, 0.22);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .tool-btn:hover { background: #eff6ff; color: #1d4ed8; }
+    .leaflet-control-measure {
+      border: 2px solid rgba(15, 23, 42, 0.22) !important;
+      border-radius: 6px !important;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.12) !important;
+    }
+    .leaflet-control-measure .leaflet-control-measure-toggle,
+    .leaflet-control-measure .leaflet-control-measure-toggle:hover {
+      width: 30px !important;
+      height: 30px !important;
+      background-image: none !important;
+      background-color: #ffffff !important;
+      font-size: 0 !important;
+      line-height: 30px !important;
+      text-indent: 0 !important;
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      color: #1e3a5f !important;
+      text-decoration: none !important;
+    }
+    .leaflet-control-measure .leaflet-control-measure-toggle::before {
+      content: "\f545";
+      font-family: "Font Awesome 5 Free";
+      font-weight: 900;
+      font-size: 14px !important;
+    }
+
+    /* Sticky Collapsible Legend & Interactive Layer Panel */
+    .legend-card {
+      background: rgba(255, 255, 255, 0.97);
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+      width: 248px;
+      overflow: hidden;
+      font-size: 11.5px;
+    }
+    .legend-header {
+      background: #1e3a5f;
+      color: #ffffff;
+      padding: 8px 11px;
+      font-weight: 800;
+      font-size: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .legend-body {
+      max-height: 56vh;
+      overflow-y: auto;
+      padding: 8px 10px;
+    }
+    .legend-card.collapsed .legend-body { display: none; }
+    .leg-sec-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin: 6px 0 4px 0;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 2px;
+    }
+    .leg-sec-title:first-child { margin-top: 0; }
+    .leg-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      color: #0f172a;
+      cursor: pointer;
+    }
+    .leg-row input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+      accent-color: #1e3a5f;
+    }
+    .leg-swatch {
+      width: 14px;
+      height: 11px;
+      border: 1px solid #1b3a5c;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .leg-line {
+      width: 18px;
+      height: 0;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .leg-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      margin: 0 4px;
+      flex-shrink: 0;
+    }
+    .leg-star {
+      font-size: 14px;
+      color: #facc15;
+      text-shadow: 0 0 2px #0f172a, 0 0 2px #0f172a;
+      width: 18px;
+      text-align: center;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .basemap-select {
+      width: 100%;
+      padding: 4px 6px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      font-size: 11.5px;
+      color: #0f172a;
+      background: #f8fafc;
+      margin-bottom: 4px;
+    }
+
+    /* Bottom-left Coordinate & Zoom Info */
+    .coord-box {
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 11.5px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    }
+
+    /* Popups & Hover Tooltips */
+    .popup-table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 11.5px;
+    }
+    .popup-table th {
+      text-align: left;
+      padding: 4px 7px;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    .popup-table td {
+      padding: 4px 7px;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
+    }
+    .popup-head {
+      background: #1e3a5f;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      padding: 6px 9px;
+      margin: -10px -12px 8px -12px;
+      border-radius: 6px 6px 0 0;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      min-width: 235px;
+    }
+    .hover-tip {
+      background: rgba(15, 23, 42, 0.92);
+      color: #ffffff;
+      border: 1px solid #38bdf8;
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+    }
+
+    /* Smart Zoom-Based Map Labels */
+    .smart-lbl {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      pointer-events: none;
+      user-select: none;
+      line-height: 1.1;
+    }
+    .lbl-kec {
+      font-weight: 800;
+      font-size: 11.5px;
+      color: #0f172a;
+      text-shadow: -1.3px -1.3px 0 #fff, 1.3px -1.3px 0 #fff, -1.3px 1.3px 0 #fff, 1.3px 1.3px 0 #fff, 0 0 4px #fff;
+    }
+    .lbl-kab-pt {
+      font-weight: 900;
+      font-size: 12px;
+      color: #7f1d1d;
+      text-shadow: -1.3px -1.3px 0 #fef08a, 1.3px -1.3px 0 #fef08a, -1.3px 1.3px 0 #fef08a, 1.3px 1.3px 0 #fef08a;
+    }
+    .lbl-kec-pt {
+      font-weight: 800;
+      font-size: 10.8px;
+      color: #991b1b;
+      text-shadow: -1.2px -1.2px 0 #fff, 1.2px -1.2px 0 #fff, -1.2px 1.2px 0 #fff, 1.2px 1.2px 0 #fff;
+    }
+    .lbl-desa-pt {
+      font-weight: 600;
+      font-size: 10px;
+      color: #1e293b;
+      text-shadow: -1.1px -1.1px 0 #fff, 1.1px -1.1px 0 #fff, -1.1px 1.1px 0 #fff, 1.1px 1.1px 0 #fff;
+    }
+    .lbl-jnas {
+      font-weight: 800;
+      font-size: 10.5px;
+      color: #7f1d1d;
+      text-shadow: -1.2px -1.2px 0 #fff, 1.2px -1.2px 0 #fff, -1.2px 1.2px 0 #fff, 1.2px 1.2px 0 #fff;
+    }
+    .lbl-jprov {
+      font-weight: 700;
+      font-size: 10px;
+      color: #9a3412;
+      text-shadow: -1.1px -1.1px 0 #fff, 1.1px -1.1px 0 #fff, -1.1px 1.1px 0 #fff, 1.1px 1.1px 0 #fff;
+    }
+    .lbl-jkab {
+      font-weight: 700;
+      font-size: 9.6px;
+      color: #3f2720;
+      text-shadow: -1.1px -1.1px 0 #fff, 1.1px -1.1px 0 #fff, -1.1px 1.1px 0 #fff, 1.1px 1.1px 0 #fff;
+    }
+    .lbl-sungai {
+      font-weight: 700;
+      font-style: italic;
+      font-size: 10.5px;
+      color: #0369a1;
+      text-shadow: -1.2px -1.2px 0 #fff, 1.2px -1.2px 0 #fff, -1.2px 1.2px 0 #fff, 1.2px 1.2px 0 #fff;
+    }
+    .lbl-sekitar {
+      font-weight: 700;
+      font-size: 10.5px;
+      color: #64748b;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      text-shadow: -1px -1px 0 rgba(255,255,255,0.85), 1px 1px 0 rgba(255,255,255,0.85);
+    }
+
+    @media (max-width: 768px) {
+      .title-card { max-width: 270px; padding: 6px 9px; }
+      .title-card img.crest { height: 32px; }
+      .title-card .t-main { font-size: 11px; }
+      .title-card .t-sub { font-size: 9.5px; }
+      .global-search-wrap { width: 240px; }
+      .legend-card { width: 205px; }
+      .legend-body { max-height: 36vh; }
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+
+<script src="js/leaflet.js"></script>
+<script src="js/leaflet-hash.js"></script>
+<script src="js/Autolinker.min.js"></script>
+<script src="js/leaflet-measure.js"></script>
+
+<script src="data/Wilayah_Sekitar.js"></script>
+<script src="data/Kecamatan_Kuantan_Singingi.js"></script>
+<script src="data/Sungai_Kuantan.js"></script>
+<script src="data/Sungai_Singingi.js"></script>
+<script src="data/Jalan_Kabupaten.js"></script>
+<script src="data/Jalan_Provinsi.js"></script>
+<script src="data/Jalan_Nasional.js"></script>
+<script src="data/Ibukota_Desa.js"></script>
+<script src="data/Ibukota_Kecamatan.js"></script>
+<script src="data/Ibukota_Kabupaten.js"></script>
+
+<script>
+  var KEC_COLORS = {"Singingi Hilir": "#a6cee3", "Singingi": "#b2df8a", "Logas Tanah Darat": "#fdbf6f", "Kuantan Tengah": "#fb9a99", "Kuantan Hilir": "#cab2d6", "Inuman": "#ffff99", "Cerenti": "#8dd3c7", "Pangean": "#fccde5", "Benai": "#bebada", "Gunung Toar": "#fdb462", "Kuantan Mudik": "#b3de69", "Hulu Kuantan": "#80b1d3", "Sentajo Raya": "#ffed6f", "Kuantan Hilir Seberang": "#d9d9d9", "Pucuk Rantau": "#e5c494"};
+  var KUANSING_BOUNDS = [[-1.03, 100.94], [0.03, 102.00]];
+
+  // IMPORTANT: Do NOT set global preferCanvas:true so polygon hover never redraws over road/river panes!
+  var map = L.map('map', {
+    zoomControl: true,
+    maxZoom: 19,
+    minZoom: 8
+  }).fitBounds(KUANSING_BOUNDS);
+
+  var hash = new L.Hash(map);
+  map.attributionControl.setPrefix(
+    '<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; ' +
+    '<a href="https://leafletjs.com" target="_blank">Leaflet</a> &middot; ' +
+    'Tugas Akhir GIS — Teknik Informatika UNIKS'
+  );
+
+  // Basemaps (100% watermark-free on BOTH local file:// in Chrome/Edge AND online HTTPS hosting!)
+  var basemaps = {
+    esristreet: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; Source: Esri, HERE, Garmin, USGS, OpenStreetMap'
+    }),
+    esritopo: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, Intermap, INCREMENT P'
+    }),
+    esrisat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
+    }),
+    osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }),
+    polos: L.layerGroup()
+  };
+  var currentBasemap = basemaps.esristreet;
+  currentBasemap.addTo(map);
+
+  // Isolated DOM Panes + Dedicated Renderers (guarantees roads & rivers ALWAYS render ABOVE kecamatan polygons!)
+  var paneOrder = [
+    ['pane_sekitar', 399],
+    ['pane_kec',     401],
+    ['pane_sungai',  403],
+    ['pane_jkab',    405],
+    ['pane_jprov',   407],
+    ['pane_jnas',    409],
+    ['pane_desa',    411],
+    ['pane_kec_pt',  413],
+    ['pane_kab_pt',  415],
+    ['pane_labels',  620]
+  ];
+  for (var i = 0; i < paneOrder.length; i++) {
+    var p = map.createPane(paneOrder[i][0]);
+    p.style.zIndex = paneOrder[i][1];
+  }
+  map.getPane('pane_labels').style.pointerEvents = 'none';
+
+  var renSekitar = L.svg({ pane: 'pane_sekitar' });
+  var renKec     = L.svg({ pane: 'pane_kec' });
+  var renSungai  = L.canvas({ pane: 'pane_sungai', padding: 0.5, tolerance: 10 });
+  var renJkab    = L.canvas({ pane: 'pane_jkab',   padding: 0.5, tolerance: 10 });
+  var renJprov   = L.canvas({ pane: 'pane_jprov',  padding: 0.5, tolerance: 10 });
+  var renJnas    = L.canvas({ pane: 'pane_jnas',   padding: 0.5, tolerance: 10 });
+  var renDesa    = L.canvas({ pane: 'pane_desa',   padding: 0.5, tolerance: 8 });
+  var renKecPt   = L.svg({ pane: 'pane_kec_pt' });
+
+  function fmtNum(v) {
+    if (v === null || v === undefined || v === '') return '-';
+    var n = Number(v);
+    return isNaN(n) ? v : n.toLocaleString('id-ID');
+  }
+
+  function buildPopup(title, rows) {
+    var html = '<div class="popup-head">' + title + '</div><table class="popup-table">';
+    for (var i = 0; i < rows.length; i++) {
+      html += '<tr><th>' + rows[i][0] + '</th><td>' + rows[i][1] + '</td></tr>';
+    }
+    html += '</table>';
+    return html;
+  }
+
+  // 0. Wilayah Kabupaten Sekitar (Offline Context)
+  var sekitarAnchors = [];
+  var layerSekitar = L.geoJson(json_Wilayah_Sekitar, {
+    pane: 'pane_sekitar',
+    renderer: renSekitar,
+    interactive: false,
+    style: {
+      color: '#94a3b8',
+      weight: 1.0,
+      dashArray: '4,3',
+      fillColor: '#f1f5f9',
+      fillOpacity: 0.45
+    },
+    onEachFeature: function(f, l) {
+      if (f.properties.Nama_Kab) {
+        var c = l.getBounds().getCenter();
+        sekitarAnchors.push({ lat: c.lat, lng: c.lng, text: 'KAB. ' + f.properties.Nama_Kab });
+      }
+    }
+  }).addTo(map);
+
+  // 1. 15 Kecamatan Polygons
+  var kecAnchors = [];
+  var searchIndex = [];
+
+  var layerKec = L.geoJson(json_Kecamatan_Kuantan_Singingi, {
+    pane: 'pane_kec',
+    renderer: renKec,
+    style: function(feature) {
+      var c = KEC_COLORS[feature.properties.Nama_Kec] || '#cbd5e1';
+      return {
+        color: '#1b3a5c',
+        weight: 1.8,
+        opacity: 1,
+        fillColor: c,
+        fillOpacity: 0.62
+      };
+    },
+    onEachFeature: function(feature, layer) {
+      var p = feature.properties;
+      layer.bindPopup(buildPopup('Kecamatan ' + p.Nama_Kec, [
+        ['Kode Kemendagri', p.Kode_Kem],
+        ['Ibu Kota Kecamatan', p.Ibukota],
+        ['Luas Wilayah', fmtNum(p.Luas_Km2) + ' km&sup2;'],
+        ['Kelurahan / Desa', fmtNum(p.Jml_Kel) + ' Kel / ' + fmtNum(p.Jml_Desa) + ' Desa'],
+        ['Jumlah Populasi', '<strong>' + fmtNum(p.Populasi) + ' jiwa</strong>'],
+        ['Jumlah KK', fmtNum(p.Jml_KK) + ' KK'],
+        ['Pria / Wanita', fmtNum(p.Pria) + ' / ' + fmtNum(p.Wanita)],
+        ['Pendidikan SD / SMP / SMA', fmtNum(p.Pend_SD) + ' / ' + fmtNum(p.Pend_SMP) + ' / ' + fmtNum(p.Pend_SMA)],
+        ['Diploma / S1 / S2 / S3', fmtNum(p.Diploma) + ' / ' + fmtNum(p.S1) + ' / ' + fmtNum(p.S2) + ' / ' + fmtNum(p.S3)]
+      ]));
+      var ctr = layer.getBounds().getCenter();
+      kecAnchors.push({ lat: ctr.lat, lng: ctr.lng, text: p.Nama_Kec });
+      searchIndex.push({
+        name: 'Kecamatan ' + p.Nama_Kec,
+        sub: 'Ibu Kota: ' + p.Ibukota,
+        kind: 'Kecamatan',
+        badgeBg: '#dbeafe',
+        badgeCol: '#1e40af',
+        bounds: layer.getBounds(),
+        layer: layer
+      });
+      layer.on('mouseover', function() {
+        this.setStyle({ weight: 2.8, fillOpacity: 0.75 });
+      });
+      layer.on('mouseout', function() {
+        layerKec.resetStyle(this);
+        updateZoomStyles();
+      });
+    }
+  }).addTo(map);
+
+  // Helper to attach interactive hover highlight + tooltip + click stopPropagation on ALL lines!
+  function bindInteractiveLine(layer, title, popupRows, highlightColor, getNormalStyle) {
+    layer.bindTooltip(title, { sticky: true, direction: 'top', offset: [0, -6], className: 'hover-tip' });
+    layer.bindPopup(buildPopup(title, popupRows));
+    layer.on('mouseover', function() {
+      var ns = getNormalStyle();
+      this.setStyle({ color: highlightColor, weight: ns.weight + 2.6, opacity: 1 });
+    });
+    layer.on('mouseout', function() {
+      this.setStyle(getNormalStyle());
+    });
+    layer.on('click', function(e) {
+      L.DomEvent.stopPropagation(e);
+      this.openPopup(e.latlng);
+    });
+  }
+
+  // Dynamic zoom-scaled line styles so roads & rivers stay crystal clear from county view down to street view!
+  function styleSungaiKuantan() {
+    var z = map.getZoom();
+    return { color: '#0284c7', weight: z >= 15 ? 5.2 : (z >= 13 ? 3.8 : 2.6), opacity: 0.96 };
+  }
+  function styleSungaiSingingi() {
+    var z = map.getZoom();
+    return { color: '#0ea5e9', weight: z >= 15 ? 4.2 : (z >= 13 ? 3.1 : 2.1), opacity: 0.94 };
+  }
+  function styleJalanNas() {
+    var z = map.getZoom();
+    return { color: '#b91c1c', weight: z >= 15 ? 5.8 : (z >= 13 ? 4.4 : 3.1), opacity: 1.0 };
+  }
+  function styleJalanProv() {
+    var z = map.getZoom();
+    return { color: '#ea580c', weight: z >= 15 ? 4.5 : (z >= 13 ? 3.3 : 2.2), opacity: 0.96 };
+  }
+  function styleJalanKab() {
+    var z = map.getZoom();
+    return {
+      color: z >= 14 ? '#5c3a31' : '#734b41',
+      weight: z >= 16 ? 3.4 : (z >= 14 ? 2.4 : (z >= 12 ? 1.5 : 1.0)),
+      opacity: z >= 13 ? 0.94 : 0.80
+    };
+  }
+
+  // 2. Sungai Kuantan & Sungai Singingi
+  var sungaiAnchors = [];
+  var seenSearchRoadRiver = {};
+
+  var layerSungaiKuantan = L.geoJson(json_Sungai_Kuantan, {
+    pane: 'pane_sungai',
+    renderer: renSungai,
+    style: styleSungaiKuantan,
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      bindInteractiveLine(l, p.Nama_Sng, [
+        ['Nama Sungai', '<strong>' + p.Nama_Sng + '</strong>'],
+        ['Sistem DAS', 'Sungai Kuantan / Indragiri'],
+        ['Tipe Aliran', p.Tipe === 'river' ? 'Sungai Utama' : 'Anak Sungai'],
+        ['Wilayah Kecamatan', p.Kecamatan]
+      ], '#38bdf8', styleSungaiKuantan);
+      if (p._lbl) {
+        sungaiAnchors.push({ lat: p._lbl[0], lng: p._lbl[1], ang: p._lbl[2], len: p._lbl[3], text: p.Nama_Sng, major: p.Tipe === 'river', grp: 'sk' });
+      }
+      var skey = 'sng|' + p.Nama_Sng + '|' + p.Kecamatan;
+      if (!seenSearchRoadRiver[skey]) {
+        seenSearchRoadRiver[skey] = true;
+        searchIndex.push({
+          name: p.Nama_Sng,
+          sub: 'Sungai — Kec. ' + p.Kecamatan,
+          kind: 'Sungai',
+          badgeBg: '#e0f2fe',
+          badgeCol: '#0369a1',
+          bounds: l.getBounds(),
+          layer: l
+        });
+      }
+    }
+  }).addTo(map);
+
+  var layerSungaiSingingi = L.geoJson(json_Sungai_Singingi, {
+    pane: 'pane_sungai',
+    renderer: renSungai,
+    style: styleSungaiSingingi,
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      bindInteractiveLine(l, p.Nama_Sng, [
+        ['Nama Sungai', '<strong>' + p.Nama_Sng + '</strong>'],
+        ['Sistem DAS', 'Sungai Singingi / Kampar'],
+        ['Tipe Aliran', p.Tipe === 'river' ? 'Sungai Utama' : 'Anak Sungai'],
+        ['Wilayah Kecamatan', p.Kecamatan]
+      ], '#38bdf8', styleSungaiSingingi);
+      if (p._lbl) {
+        sungaiAnchors.push({ lat: p._lbl[0], lng: p._lbl[1], ang: p._lbl[2], len: p._lbl[3], text: p.Nama_Sng, major: p.Tipe === 'river', grp: 'ss' });
+      }
+      var skey = 'sng|' + p.Nama_Sng + '|' + p.Kecamatan;
+      if (!seenSearchRoadRiver[skey]) {
+        seenSearchRoadRiver[skey] = true;
+        searchIndex.push({
+          name: p.Nama_Sng,
+          sub: 'Sungai — Kec. ' + p.Kecamatan,
+          kind: 'Sungai',
+          badgeBg: '#e0f2fe',
+          badgeCol: '#0369a1',
+          bounds: l.getBounds(),
+          layer: l
+        });
+      }
+    }
+  }).addTo(map);
+
+  // 3. 3 Kelas Jalan (Kabupaten, Provinsi, Nasional)
+  var jkabAnchors = [], jprovAnchors = [], jnasAnchors = [];
+
+  var layerJalanKab = L.geoJson(json_Jalan_Kabupaten, {
+    pane: 'pane_jkab',
+    renderer: renJkab,
+    style: styleJalanKab,
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      bindInteractiveLine(l, p.name, [
+        ['Nama Jalan / Ruas', '<strong>' + p.name + '</strong>'],
+        ['Status Jalan', 'Jalan Kabupaten / Lokal'],
+        ['Kelas Jalan (OSM)', p.type],
+        ['Wilayah Kecamatan', p.Kecamatan]
+      ], '#facc15', styleJalanKab);
+      if (p._lbl) {
+        jkabAnchors.push({ lat: p._lbl[0], lng: p._lbl[1], ang: p._lbl[2], len: p._lbl[3], text: p.name });
+      }
+      var rkey = 'jkab|' + p.name + '|' + p.Kecamatan;
+      if (!seenSearchRoadRiver[rkey]) {
+        seenSearchRoadRiver[rkey] = true;
+        searchIndex.push({
+          name: p.name,
+          sub: 'Jalan Kabupaten — Kec. ' + p.Kecamatan,
+          kind: 'Jalan Kab.',
+          badgeBg: '#fef3c7',
+          badgeCol: '#92400e',
+          bounds: l.getBounds(),
+          layer: l
+        });
+      }
+    }
+  }).addTo(map);
+
+  var layerJalanProv = L.geoJson(json_Jalan_Provinsi, {
+    pane: 'pane_jprov',
+    renderer: renJprov,
+    style: styleJalanProv,
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      bindInteractiveLine(l, p.name, [
+        ['Nama Jalan / Ruas', '<strong>' + p.name + '</strong>'],
+        ['Status Jalan', 'Jalan Provinsi'],
+        ['Kelas Jalan (OSM)', p.type],
+        ['Wilayah Kecamatan', p.Kecamatan]
+      ], '#fde047', styleJalanProv);
+      if (p._lbl) {
+        jprovAnchors.push({ lat: p._lbl[0], lng: p._lbl[1], ang: p._lbl[2], len: p._lbl[3], text: p.name });
+      }
+      var rkey = 'jprov|' + p.name + '|' + p.Kecamatan;
+      if (!seenSearchRoadRiver[rkey]) {
+        seenSearchRoadRiver[rkey] = true;
+        searchIndex.push({
+          name: p.name,
+          sub: 'Jalan Provinsi — Kec. ' + p.Kecamatan,
+          kind: 'Jalan Prov.',
+          badgeBg: '#ffedd5',
+          badgeCol: '#c2410c',
+          bounds: l.getBounds(),
+          layer: l
+        });
+      }
+    }
+  }).addTo(map);
+
+  var layerJalanNas = L.geoJson(json_Jalan_Nasional, {
+    pane: 'pane_jnas',
+    renderer: renJnas,
+    style: styleJalanNas,
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      bindInteractiveLine(l, p.name, [
+        ['Nama Jalan / Ruas', '<strong>' + p.name + '</strong>'],
+        ['Status Jalan', 'Jalan Nasional'],
+        ['Kode Ruas', p.ref || 'Lintas Utama Nasional'],
+        ['Wilayah Kecamatan', p.Kecamatan]
+      ], '#fde047', styleJalanNas);
+      if (p._lbl) {
+        jnasAnchors.push({ lat: p._lbl[0], lng: p._lbl[1], ang: p._lbl[2], len: p._lbl[3], text: p.name });
+      }
+      var rkey = 'jnas|' + p.name + '|' + p.Kecamatan;
+      if (!seenSearchRoadRiver[rkey]) {
+        seenSearchRoadRiver[rkey] = true;
+        searchIndex.push({
+          name: p.name,
+          sub: 'Jalan Nasional — Kec. ' + p.Kecamatan,
+          kind: 'Jalan Nasional',
+          badgeBg: '#fee2e2',
+          badgeCol: '#991b1b',
+          bounds: l.getBounds(),
+          layer: l
+        });
+      }
+    }
+  }).addTo(map);
+
+  // 4. Titik Pemerintahan (Desa, Kecamatan, Kabupaten)
+  var desaAnchors = [], kecPtAnchors = [], kabPtAnchors = [];
+
+  var layerDesa = L.geoJson(json_Ibukota_Desa, {
+    pane: 'pane_desa',
+    renderer: renDesa,
+    pointToLayer: function(f, latlng) {
+      return L.circleMarker(latlng, {
+        pane: 'pane_desa',
+        renderer: renDesa,
+        radius: 3.5,
+        fillColor: '#ffffff',
+        color: '#0f172a',
+        weight: 1.2,
+        opacity: 1,
+        fillOpacity: 0.96
+      });
+    },
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      var ll = l.getLatLng();
+      l.bindTooltip(p.Nama_Desa + ' (Kec. ' + p.Kecamatan + ')', { direction: 'top', offset: [0, -5], className: 'hover-tip' });
+      l.bindPopup(buildPopup(p.Nama_Desa, [
+        ['Status Wilayah', p.Tipe],
+        ['Kecamatan', p.Kecamatan],
+        ['Sumber Titik', p.Sumber]
+      ]));
+      l.on('click', function(e) { L.DomEvent.stopPropagation(e); this.openPopup(); });
+      desaAnchors.push({ lat: ll.lat, lng: ll.lng, text: p.Nama_Desa });
+      searchIndex.push({
+        name: p.Nama_Desa,
+        sub: p.Tipe + ' — Kec. ' + p.Kecamatan,
+        kind: 'Desa/Kel.',
+        badgeBg: '#f1f5f9',
+        badgeCol: '#334155',
+        latlng: ll,
+        layer: l
+      });
+    }
+  }).addTo(map);
+
+  var layerKecPt = L.geoJson(json_Ibukota_Kecamatan, {
+    pane: 'pane_kec_pt',
+    renderer: renKecPt,
+    pointToLayer: function(f, latlng) {
+      return L.circleMarker(latlng, {
+        pane: 'pane_kec_pt',
+        renderer: renKecPt,
+        radius: 6.4,
+        fillColor: '#dc2626',
+        color: '#0f172a',
+        weight: 1.7,
+        opacity: 1,
+        fillOpacity: 1
+      });
+    },
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      var ll = l.getLatLng();
+      l.bindTooltip('Ibu Kota Kec. ' + p.Nama_Kec + ': ' + p.Ibukota, { direction: 'top', offset: [0, -7], className: 'hover-tip' });
+      l.bindPopup(buildPopup('Ibu Kota Kec. ' + p.Nama_Kec, [
+        ['Nama Ibu Kota', '<strong>' + p.Ibukota + '</strong>'],
+        ['Kode Kemendagri', p.Kode_Kem],
+        ['Populasi Kecamatan', fmtNum(p.Populasi) + ' jiwa'],
+        ['Titik Acuan', p.Lokasi]
+      ]));
+      l.on('click', function(e) { L.DomEvent.stopPropagation(e); this.openPopup(); });
+      kecPtAnchors.push({ lat: ll.lat, lng: ll.lng, text: p.Ibukota });
+    }
+  }).addTo(map);
+
+  var starIcon = L.divIcon({
+    className: '',
+    html: '<div style="font-size:25px;color:#facc15;text-shadow:0 0 3px #0f172a,0 0 3px #0f172a;line-height:1;">&#9733;</div>',
+    iconSize: [25, 25],
+    iconAnchor: [12.5, 12.5]
+  });
+  var layerKabPt = L.geoJson(json_Ibukota_Kabupaten, {
+    pane: 'pane_kab_pt',
+    pointToLayer: function(f, latlng) {
+      return L.marker(latlng, { pane: 'pane_kab_pt', icon: starIcon });
+    },
+    onEachFeature: function(f, l) {
+      var p = f.properties;
+      var ll = l.getLatLng();
+      l.bindTooltip('Ibu Kota Kabupaten: ' + p.Ibukota, { direction: 'top', offset: [0, -10], className: 'hover-tip' });
+      l.bindPopup(buildPopup('Ibu Kota Kabupaten: ' + p.Ibukota, [
+        ['Kabupaten', p.Kabupaten],
+        ['Kecamatan', p.Kecamatan],
+        ['Lokasi', p.Lokasi]
+      ]));
+      kabPtAnchors.push({ lat: ll.lat, lng: ll.lng, text: p.Ibukota });
+    }
+  }).addTo(map);
+
+  // Sort road & river label candidates longest-first so major stretches get priority
+  jnasAnchors.sort(function(a, b) { return b.len - a.len; });
+  jprovAnchors.sort(function(a, b) { return b.len - a.len; });
+  jkabAnchors.sort(function(a, b) { return b.len - a.len; });
+  sungaiAnchors.sort(function(a, b) { return b.len - a.len; });
+
+  // =========================================================================
+  // SMART ZOOM-BASED COLLISION-FREE LABEL ENGINE (Mimics QGIS Desktop Labels!)
+  // =========================================================================
+  var autoLabelsEnabled = true;
+  var labelContainer = L.DomUtil.create('div', '', map.getPane('pane_labels'));
+
+  function boxesOverlap(a, b) {
+    return !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+  }
+
+  function renderSmartLabels() {
+    labelContainer.innerHTML = '';
+    if (!autoLabelsEnabled) return;
+
+    var z = map.getZoom();
+    var bounds = map.getBounds().pad(0.08);
+    var placed = [];
+    var frag = document.createDocumentFragment();
+
+    function tryPlace(lat, lng, text, cls, angleDeg, dyOffset, minRepeatPx) {
+      if (!text || !bounds.contains([lat, lng])) return;
+      var pt = map.latLngToLayerPoint([lat, lng]);
+      var py = pt.y + (dyOffset || 0);
+      var rawW = Math.max(36, text.length * 6.3);
+      var rawH = 15;
+      var rad = Math.abs(angleDeg || 0) * Math.PI / 180.0;
+      var w = rawW * Math.cos(rad) + rawH * Math.sin(rad) + 12;
+      var h = rawW * Math.sin(rad) + rawH * Math.cos(rad) + 8;
+      var box = { x1: pt.x - w / 2, y1: py - h / 2, x2: pt.x + w / 2, y2: py + h / 2, text: text, cx: pt.x, cy: py };
+
+      for (var i = 0; i < placed.length; i++) {
+        if (boxesOverlap(box, placed[i])) return;
+        if (minRepeatPx && placed[i].text === text) {
+          var dx = box.cx - placed[i].cx, dy = box.cy - placed[i].cy;
+          if (dx * dx + dy * dy < minRepeatPx * minRepeatPx) return;
+        }
+      }
+      placed.push(box);
+
+      var el = document.createElement('div');
+      el.className = 'smart-lbl ' + cls;
+      el.textContent = text;
+      el.style.left = Math.round(pt.x) + 'px';
+      el.style.top = Math.round(py) + 'px';
+      if (angleDeg) {
+        el.style.transform = 'translate(-50%, -50%) rotate(' + angleDeg + 'deg)';
+      }
+      frag.appendChild(el);
+    }
+
+    // Priority 1: Ibu Kota Kabupaten (always visible)
+    if (map.hasLayer(layerKabPt)) {
+      for (var i = 0; i < kabPtAnchors.length; i++) {
+        tryPlace(kabPtAnchors[i].lat, kabPtAnchors[i].lng, kabPtAnchors[i].text, 'lbl-kab-pt', 0, -15, 0);
+      }
+    }
+
+    // Priority 2: 15 Ibu Kota Kecamatan (zoom >= 11)
+    if (z >= 11 && map.hasLayer(layerKecPt)) {
+      for (var i = 0; i < kecPtAnchors.length; i++) {
+        tryPlace(kecPtAnchors[i].lat, kecPtAnchors[i].lng, kecPtAnchors[i].text, 'lbl-kec-pt', 0, -11, 0);
+      }
+    }
+
+    // Priority 3: 15 Kecamatan Names (zoom 9..14)
+    if (z <= 14 && map.hasLayer(layerKec)) {
+      for (var i = 0; i < kecAnchors.length; i++) {
+        tryPlace(kecAnchors[i].lat, kecAnchors[i].lng, kecAnchors[i].text, 'lbl-kec', 0, 0, 0);
+      }
+    }
+
+    // Priority 4: Sungai Kuantan & Sungai Singingi Names (major rivers zoom >= 10, all streams zoom >= 12)
+    for (var i = 0; i < sungaiAnchors.length; i++) {
+      var s = sungaiAnchors[i];
+      if (s.grp === 'sk' && !map.hasLayer(layerSungaiKuantan)) continue;
+      if (s.grp === 'ss' && !map.hasLayer(layerSungaiSingingi)) continue;
+      if (z >= 12 || (z >= 10 && s.major && s.len >= 0.015)) {
+        tryPlace(s.lat, s.lng, s.text, 'lbl-sungai', s.ang, -6, 170);
+      }
+    }
+
+    // Priority 5: Jalan Nasional Names (zoom >= 11)
+    if (z >= 11 && map.hasLayer(layerJalanNas)) {
+      for (var i = 0; i < jnasAnchors.length; i++) {
+        var r = jnasAnchors[i];
+        if (z >= 13 || r.len >= 0.008) {
+          tryPlace(r.lat, r.lng, r.text, 'lbl-jnas', r.ang, -6, 180);
+        }
+      }
+    }
+
+    // Priority 6: Jalan Provinsi Names (zoom >= 12)
+    if (z >= 12 && map.hasLayer(layerJalanProv)) {
+      for (var i = 0; i < jprovAnchors.length; i++) {
+        var r = jprovAnchors[i];
+        if (z >= 14 || r.len >= 0.005) {
+          tryPlace(r.lat, r.lng, r.text, 'lbl-jprov', r.ang, -6, 165);
+        }
+      }
+    }
+
+    // Priority 7: 317 Ibukota Desa / Kelurahan Names (zoom >= 12)
+    if (z >= 12 && map.hasLayer(layerDesa)) {
+      for (var i = 0; i < desaAnchors.length; i++) {
+        tryPlace(desaAnchors[i].lat, desaAnchors[i].lng, desaAnchors[i].text, 'lbl-desa-pt', 0, -9, 90);
+      }
+    }
+
+    // Priority 8: 4,728 Jalan Kabupaten / Lokal Names (zoom >= 13 for main corridors, zoom >= 14 for all streets!)
+    if (z >= 13 && map.hasLayer(layerJalanKab)) {
+      for (var i = 0; i < jkabAnchors.length; i++) {
+        var r = jkabAnchors[i];
+        if (z >= 15 || (z === 14 && r.len >= 0.0018) || (z === 13 && r.len >= 0.007)) {
+          tryPlace(r.lat, r.lng, r.text, 'lbl-jkab', r.ang, -5, 150);
+        }
+      }
+    }
+
+    // Context Kabupaten Sekitar labels when zoomed out
+    if (z <= 11 && map.hasLayer(layerSekitar)) {
+      for (var i = 0; i < sekitarAnchors.length; i++) {
+        tryPlace(sekitarAnchors[i].lat, sekitarAnchors[i].lng, sekitarAnchors[i].text, 'lbl-sekitar', 0, 0, 0);
+      }
+    }
+
+    labelContainer.appendChild(frag);
+  }
+
+  function updateZoomStyles() {
+    var z = map.getZoom();
+    layerSungaiKuantan.setStyle(styleSungaiKuantan());
+    layerSungaiSingingi.setStyle(styleSungaiSingingi());
+    layerJalanNas.setStyle(styleJalanNas());
+    layerJalanProv.setStyle(styleJalanProv());
+    layerJalanKab.setStyle(styleJalanKab());
+    var desaRad = z >= 15 ? 5.0 : (z >= 13 ? 4.2 : 3.3);
+    layerDesa.eachLayer(function(m) { m.setRadius(desaRad); });
+    // Slightly soften kecamatan fill when zoomed deep so basemap + local streets stand out sharply
+    var kecFillOp = z >= 14 ? 0.36 : (z >= 12 ? 0.50 : 0.64);
+    layerKec.eachLayer(function(l) { l.setStyle({ fillOpacity: kecFillOp, weight: z >= 13 ? 2.2 : 1.7 }); });
+  }
+
+  map.on('zoomend moveend', renderSmartLabels);
+  map.on('zoomend', updateZoomStyles);
+
+  // =========================================================================
+  // UI CONTROLS: HEADER, GLOBAL SEARCH, HOME, MEASURE, STICKY LEGEND + LAYERS
+  // =========================================================================
+  var titleCtrl = L.control({ position: 'topleft' });
+  titleCtrl.onAdd = function() {
+    var wrap = L.DomUtil.create('div');
+    L.DomEvent.disableClickPropagation(wrap);
+    L.DomEvent.disableScrollPropagation(wrap);
+    wrap.innerHTML =
+      '<div class="title-card">' +
+        '<img class="crest" src="images/Lambang_Kabupaten_Kuantan_Singingi.png" alt="Logo Kuansing">' +
+        '<div>' +
+          '<div class="t-main">WEBGIS KABUPATEN KUANTAN SINGINGI</div>' +
+          '<div class="t-sub">15 Kecamatan &middot; 3 Kelas Jalan (4.966 Ruas) &middot; 2 Sistem Sungai &middot; 333 Titik<br>' +
+          '<strong>Rafif Farand Phalosa</strong> (NPM 230210068) &mdash; Teknik Informatika UNIKS</div>' +
+        '</div>' +
+        '<img class="crest" src="images/Logo_UNIKS.png" alt="Logo UNIKS">' +
+      '</div>' +
+      '<div class="global-search-wrap">' +
+        '<div class="global-search-box">' +
+          '<i class="fas fa-search"></i>' +
+          '<input id="gSearchInput" type="text" placeholder="Cari kecamatan, desa, nama jalan, atau sungai...">' +
+          '<span id="gSearchClear" class="global-search-clear"><i class="fas fa-times"></i></span>' +
+        '</div>' +
+        '<div id="gSearchResults" class="search-results"></div>' +
+      '</div>';
+    return wrap;
+  };
+  titleCtrl.addTo(map);
+
+  // Wire Global Search Autocomplete
+  setTimeout(function() {
+    var inp = document.getElementById('gSearchInput');
+    var clr = document.getElementById('gSearchClear');
+    var resBox = document.getElementById('gSearchResults');
+    if (!inp) return;
+
+    inp.addEventListener('input', function() {
+      var q = inp.value.trim().toLowerCase();
+      clr.style.display = q ? 'block' : 'none';
+      if (q.length < 2) {
+        resBox.style.display = 'none';
+        return;
+      }
+      var matches = [];
+      for (var i = 0; i < searchIndex.length; i++) {
+        var it = searchIndex[i];
+        if (it.name.toLowerCase().indexOf(q) !== -1 || it.sub.toLowerCase().indexOf(q) !== -1) {
+          matches.push(it);
+          if (matches.length >= 18) break;
+        }
+      }
+      if (!matches.length) {
+        resBox.innerHTML = '<div style="padding:9px 12px;color:#64748b;font-size:12px;">Tidak ditemukan hasil untuk "' + inp.value + '"</div>';
+        resBox.style.display = 'block';
+        return;
+      }
+      resBox.innerHTML = '';
+      matches.forEach(function(m) {
+        var row = document.createElement('div');
+        row.className = 'search-item';
+        row.innerHTML =
+          '<div><div style="font-weight:700;color:#0f172a;">' + m.name + '</div>' +
+          '<div style="font-size:10.5px;color:#64748b;">' + m.sub + '</div></div>' +
+          '<span class="search-badge" style="background:' + m.badgeBg + ';color:' + m.badgeCol + ';">' + m.kind + '</span>';
+        row.onclick = function() {
+          resBox.style.display = 'none';
+          inp.value = m.name;
+          if (m.latlng) {
+            map.setView(m.latlng, 15);
+            m.layer.openPopup();
+          } else if (m.bounds) {
+            map.fitBounds(m.bounds, { maxZoom: 15, padding: [40, 40] });
+            m.layer.openPopup(m.bounds.getCenter());
+          }
+        };
+        resBox.appendChild(row);
+      });
+      resBox.style.display = 'block';
+    });
+
+    clr.onclick = function() {
+      inp.value = '';
+      clr.style.display = 'none';
+      resBox.style.display = 'none';
+    };
+  }, 50);
+
+  // Home Reset Button
+  var homeCtrl = L.control({ position: 'topleft' });
+  homeCtrl.onAdd = function() {
+    var btn = L.DomUtil.create('div', 'tool-btn');
+    btn.title = 'Kembali ke tampilan penuh Kabupaten Kuantan Singingi';
+    btn.innerHTML = '<i class="fas fa-home"></i>';
+    L.DomEvent.disableClickPropagation(btn);
+    btn.onclick = function() { map.fitBounds(KUANSING_BOUNDS); };
+    return btn;
+  };
+  homeCtrl.addTo(map);
+
+  // Measure Tool (Clean Ruler Icon, zero text overflow)
+  var measureCtrl = new L.Control.Measure({
+    position: 'topleft',
+    primaryLengthUnit: 'kilometers',
+    secondaryLengthUnit: 'meters',
+    primaryAreaUnit: 'sqkilometers',
+    secondaryAreaUnit: 'hectares'
+  });
+  measureCtrl.addTo(map);
+
+  // Sticky Collapsible Legend + Interactive Layer & Basemap Control (Top-Right)
+  var legendCtrl = L.control({ position: 'topright' });
+  legendCtrl.onAdd = function() {
+    var card = L.DomUtil.create('div', 'legend-card');
+    L.DomEvent.disableClickPropagation(card);
+    L.DomEvent.disableScrollPropagation(card);
+
+    var kecRows = '';
+    var kecOrder = Object.keys(KEC_COLORS);
+    for (var i = 0; i < kecOrder.length; i++) {
+      var kn = kecOrder[i];
+      kecRows += '<div class="leg-row" style="cursor:default;"><span class="leg-swatch" style="background:' + KEC_COLORS[kn] + ';"></span><span>Kec. ' + kn + '</span></div>';
+    }
+
+    card.innerHTML =
+      '<div class="legend-header" id="legToggleHdr">' +
+        '<span><i class="fas fa-layer-group" style="margin-right:6px;"></i>LEGENDA &amp; LAYER</span>' +
+        '<span id="legToggleIcon"><i class="fas fa-chevron-up"></i></span>' +
+      '</div>' +
+      '<div class="legend-body">' +
+        '<div class="leg-sec-title">Peta Dasar (Basemap)</div>' +
+        '<select id="basemapSel" class="basemap-select">' +
+          '<option value="esristreet">Peta Jalan &amp; Sungai (Esri Street)</option>' +
+          '<option value="esritopo">Peta Topografi &amp; Sungai (Esri Topo)</option>' +
+          '<option value="esrisat">Citra Satelit (Esri Imagery)</option>' +
+          '<option value="osm">OpenStreetMap (Mode Online Hosting)</option>' +
+          '<option value="polos">Latar Polos Administratif (Offline)</option>' +
+        '</select>' +
+        '<label class="leg-row"><input type="checkbox" id="chkLabels" checked> <strong>Label Nama Otomatis (Zoom)</strong></label>' +
+
+        '<div class="leg-sec-title">Titik Pemerintahan</div>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="kabPt" checked><span class="leg-star">&#9733;</span><span>Ibukota Kabupaten (1)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="kecPt" checked><span class="leg-dot" style="background:#dc2626;border:1.5px solid #0f172a;"></span><span>Ibukota Kecamatan (15)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="desa" checked><span class="leg-dot" style="background:#ffffff;border:1.3px solid #0f172a;width:8px;height:8px;margin:0 5px;"></span><span>Ibukota Desa/Kel. (317)</span></label>' +
+
+        '<div class="leg-sec-title">Jaringan Jalan &amp; Sungai</div>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="jnas" checked><span class="leg-line" style="border-top:3.2px solid #b91c1c;"></span><span>Jalan Nasional (122)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="jprov" checked><span class="leg-line" style="border-top:2.4px solid #ea580c;"></span><span>Jalan Provinsi (116)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="jkab" checked><span class="leg-line" style="border-top:1.8px solid #5c3a31;"></span><span>Jalan Kabupaten (4.728)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="skuantan" checked><span class="leg-line" style="border-top:3.2px solid #0284c7;"></span><span>Sungai Kuantan (40)</span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="ssingingi" checked><span class="leg-line" style="border-top:2.4px solid #0ea5e9;"></span><span>Sungai Singingi (63)</span></label>' +
+
+        '<div class="leg-sec-title">Batas Administratif</div>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="kec" checked><span class="leg-swatch" style="background:#fb9a99;"></span><span><strong>15 Kecamatan Kuansing</strong></span></label>' +
+        '<label class="leg-row"><input type="checkbox" data-lyr="sekitar" checked><span class="leg-swatch" style="background:#f1f5f9;border:1px dashed #64748b;"></span><span>Kabupaten Sekitar</span></label>' +
+        '<div style="margin-top:5px;padding-left:4px;">' + kecRows + '</div>' +
+      '</div>';
+
+    return card;
+  };
+  legendCtrl.addTo(map);
+
+  setTimeout(function() {
+    var hdr = document.getElementById('legToggleHdr');
+    var ico = document.getElementById('legToggleIcon');
+    if (hdr) {
+      hdr.onclick = function() {
+        var card = hdr.parentElement;
+        card.classList.toggle('collapsed');
+        ico.innerHTML = card.classList.contains('collapsed')
+          ? '<i class="fas fa-chevron-down"></i>'
+          : '<i class="fas fa-chevron-up"></i>';
+      };
+    }
+
+    var bSel = document.getElementById('basemapSel');
+    if (bSel) {
+      bSel.onchange = function() {
+        map.removeLayer(currentBasemap);
+        currentBasemap = basemaps[bSel.value] || basemaps.esristreet;
+        currentBasemap.addTo(map);
+      };
+    }
+
+    var chkLbl = document.getElementById('chkLabels');
+    if (chkLbl) {
+      chkLbl.onchange = function() {
+        autoLabelsEnabled = chkLbl.checked;
+        renderSmartLabels();
+      };
+    }
+
+    var lyrMap = {
+      kabPt: layerKabPt,
+      kecPt: layerKecPt,
+      desa: layerDesa,
+      jnas: layerJalanNas,
+      jprov: layerJalanProv,
+      jkab: layerJalanKab,
+      skuantan: layerSungaiKuantan,
+      ssingingi: layerSungaiSingingi,
+      kec: layerKec,
+      sekitar: layerSekitar
+    };
+    var boxes = document.querySelectorAll('input[data-lyr]');
+    boxes.forEach(function(cb) {
+      cb.onchange = function() {
+        var target = lyrMap[cb.getAttribute('data-lyr')];
+        if (!target) return;
+        if (cb.checked) map.addLayer(target);
+        else map.removeLayer(target);
+        renderSmartLabels();
+      };
+    });
+  }, 50);
+
+  // Scale Bar & Live WGS84 Coordinates + Zoom Level Indicator
+  L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+  var coordCtrl = L.control({ position: 'bottomleft' });
+  coordCtrl.onAdd = function() {
+    var div = L.DomUtil.create('div', 'coord-box');
+    function upd(latlng) {
+      var lt = latlng ? latlng.lat.toFixed(5) : '-0.53264';
+      var ln = latlng ? latlng.lng.toFixed(5) : '101.57131';
+      div.innerHTML = 'WGS 84 | Lat: ' + lt + ', Lon: ' + ln + ' | Zoom: ' + map.getZoom();
+    }
+    upd(null);
+    map.on('mousemove', function(e) { upd(e.latlng); });
+    map.on('zoomend', function() { upd(map.getCenter()); });
+    return div;
+  };
+  coordCtrl.addTo(map);
+
+  // Initial render of smart labels & zoom styles
+  updateZoomStyles();
+  renderSmartLabels();
+</script>
+</body>
+</html>
